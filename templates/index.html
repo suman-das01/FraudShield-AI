@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FraudShield-AI</title>
+<style>
+*{box-sizing:border-box}body{--ink:#152632;--accent:#087561;background:#f4f6f8;color:var(--ink);font:16px/1.55 system-ui;margin:0}
+main{max-width:1250px;margin:auto;padding:20px 4%}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:0 0 16px;border-bottom:1px solid #cdd6df;font-weight:750}small{color:var(--accent);letter-spacing:.07em;text-transform:uppercase;font-size:11px;font-weight:750}
+h1{font-size:clamp(29px,4vw,50px);letter-spacing:-.045em;line-height:1.09;margin:25px 0 10px}p{color:#48586a;margin:0 0 25px}
+.grid{display:grid;grid-template-columns:minmax(265px,32%) minmax(0,1fr);gap:22px}
+section{background:white;border:1px solid #dbe2e9;border-radius:17px;padding:21px;min-width:0}
+button,input,textarea{font:inherit}button{cursor:pointer;background:var(--accent);color:white;border:0;border-radius:9px;padding:12px;font-weight:650;width:100%}
+button.link{width:auto;background:none;color:var(--accent);font-size:14px;padding:6px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0}textarea,input{width:100%;padding:9px;border:1px solid #becbd5;border-radius:8px;background:#fbfcfd;font:14px/1.5 monospace;color:var(--ink);margin-top:4px}
+textarea{resize:vertical}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:14px 0 20px}
+article{padding:12px;background:#f1f5f7;border-radius:10px;font-size:13px}strong{display:block;color:var(--accent);font-size:23px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:11px 8px;border-bottom:1px solid #e5e9ed;vertical-align:top}th{font-size:12px;color:#516274}
+#note{border-left:3px solid var(--accent);background:#f6f8fb;padding:14px;overflow-wrap:anywhere;margin-top:20px;font-size:14px}
+#err{color:#9e2525;overflow-wrap:anywhere}footer{font-size:13px;padding:20px 0;color:#546678}
+@media(max-width:790px){.grid{grid-template-columns:1fr}section{padding:14px}header small{max-width:45%}textarea{max-height:200px}}
+</style>
+<main>
+<header><span>◈ &nbsp; FraudShield-AI</span><small>Transaction review</small></header>
+<h1>Which payments deserve a second look?</h1><p>Score payment scenarios and explore the cost of missed alerts.</p>
+<div class="grid">
+<section><form id="form"><div class="row"><b>Inputs</b><button class="link" type="reset">Reset example</button></div>
+<label>Review threshold<input id="value" type="number" min=".01" max=".99" step=".01" value="{{ sample.threshold }}"></label><label>Payments · JSON<textarea id="rows" rows="13">{{ sample.payments|tojson(indent=2) }}</textarea></label>
+<button>Score payments →</button><div role="alert" id="err"></div></form></section>
+<section aria-live="polite"><div class="row"><b>Review queue</b><button class="link" id="save" disabled>Export JSON ↓</button></div>
+<div id="metrics"></div><div style="overflow:auto"><table id="report"></table></div><div id="note"></div></section>
+</div><footer>Local demo · No external model calls · Inputs are processed in memory</footer></main>
+<script>
+const $ = id => document.getElementById(id);
+
+let result;
+function node(parent,tag,value){
+ const el=document.createElement(tag);
+ el.textContent=value;
+ parent.append(el);
+ return el;
+}
+async function run(e){
+ e?.preventDefault();
+ $('err').textContent='';
+ $('save').disabled=true;
+ for(const id of ['metrics','report','note']) $(id).replaceChildren();
+ const btn=$('form').querySelector('button:not(.link)');
+ btn.disabled=true;
+ try {
+  const body=new FormData();
+  body.append('payload',JSON.stringify({threshold:+$('value').value,payments:JSON.parse($('rows').value)}));
+  const response=await fetch('/api/analyze',{method:'POST',body});
+  const data=await response.json();
+  if(!response.ok) throw Error(data.error||'Invalid input');
+  for(const [k,v] of Object.entries(data.metrics)) node(node($('metrics'),'article',k),'strong',v);
+  for(const [i,row] of [data.columns,...data.rows].entries()){
+   const tr=node($('report'),'tr','');
+   for(const cell of row) node(tr,i?'td':'th',cell);
+  }
+  $('note').textContent=data.note;
+  result=data;
+  $('save').disabled=false;
+ }catch(error){$('err').textContent=error.message}
+ finally{btn.disabled=false}
+}
+$('form').onsubmit=run;
+$('form').onreset=()=>setTimeout(()=>run(),0);
+$('save').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+ a.download='FraudShield-AI-report.json';
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+run();
+</script>
+</html>
