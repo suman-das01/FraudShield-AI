@@ -1,0 +1,40 @@
+{
+  "threshold": 0.35,
+  "payments": [
+    {
+      "amount": 780,
+      "usual": 800,
+      "attempts": 1,
+      "new_device": 0,
+      "hour": 14
+    },
+    {
+      "amount": 12500,
+      "usual": 500,
+      "attempts": 9,
+      "new_device": 1,
+      "hour": 2
+    },
+    {
+      "amount": 3400,
+      "usual": 600,
+      "attempts": 4,
+      "new_device": 1,
+      "hour": 9
+    },
+    {
+      "amount": 120,
+      "usual": 200,
+      "attempts": 1,
+      "new_device": 0,
+      "hour": 8
+    },
+    {
+      "amount": 9200,
+      "usual": 600,
+      "attempts": 3,
+      "new_device": 0,
+      "hour": 3
+    }
+  ]
+}
